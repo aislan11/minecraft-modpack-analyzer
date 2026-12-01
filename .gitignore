@@ -22,8 +22,9 @@ htmlcov/
 Thumbs.db
 
 # Generated reports (never commit real user logs)
-mca-report/
-reports/
+/mca-report/
+/reports/
+/release/
 *.local.log
 
 # Real logs dropped in for local testing (fixtures live in tests/fixtures)

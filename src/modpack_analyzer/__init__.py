@@ -15,7 +15,7 @@ Typical library use::
 
 from __future__ import annotations
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 from modpack_analyzer.analyzer import AnalysisOptions, analyze_path  # noqa: E402
 

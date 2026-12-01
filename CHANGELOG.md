@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-01
+
+### Fixed
+
+- The `modpack_analyzer.reports` package was missing from the 0.1.0 source tree
+  (a `.gitignore` pattern for generated report folders also matched it), so
+  installing from GitHub failed. The 0.1.0 tag never produced a release.
+
+### Changed
+
+- GitHub Actions updated to versions that run on Node.js 24.
+
 ## [0.1.0] - 2026-12-01
 
 First public release.

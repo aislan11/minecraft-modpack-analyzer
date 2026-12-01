@@ -1,0 +1,41 @@
+name: Release
+
+# Push a tag like v0.1.0 to publish a GitHub Release with:
+#   MCA-Analisador.html  - the whole app in one file (open it in any browser, works offline)
+#   *.whl / *.tar.gz     - the Python package with the `mca` command
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test
+        run: |
+          python -m pip install ".[dev]"
+          python -m pytest -q
+          python webapp/parity_cases.py
+          node webapp/parity_test.mjs
+      - name: Build
+        run: |
+          python webapp/build.py
+          mkdir -p release
+          cp webapp/dist/index.html release/MCA-Analisador.html
+          python -m pip install build
+          python -m build --outdir release
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release/* --title "MCA $GITHUB_REF_NAME" --generate-notes

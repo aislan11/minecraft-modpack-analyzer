@@ -1,0 +1,23 @@
+[10:20:11] [main/INFO]: Loading Minecraft 1.20.1 with Fabric Loader 0.15.11
+[10:20:11] [main/INFO]: Loading 6 mods:
+	- examplemod 1.4.0
+	- fabric-api 0.92.2+1.20.1
+	   |-- fabric-api-base 0.4.31+1802ada577
+	- fabricloader 0.15.11
+	- java 17
+	- minecraft 1.20.1
+	- shinyhud 2.0.0
+[10:20:12] [main/ERROR]: Incompatible mods found!
+net.fabricmc.loader.impl.FormattedException: Some of your mods are incompatible with the game or each other!
+A potential solution has been determined, this may resolve your problem:
+	 - Install synthconfig, version 11.0.0 or later.
+	 - Replace mod 'Shiny HUD' (shinyhud) 2.0.0 with any version that is compatible with other mods.
+More details:
+	 - Mod 'Example Mod' (examplemod) 1.4.0 requires version 11.0.0 or later of mod 'Synth Config' (synthconfig), which is missing!
+	 - Mod 'Example Mod' (examplemod) 1.4.0 requires version 0.95.0 or later of mod 'Fabric API' (fabric-api), but only the wrong version is present: 0.92.2+1.20.1!
+	 - Mod 'Shiny HUD' (shinyhud) 2.0.0 is incompatible with any version of mod 'Example Mod' (examplemod), but it is present: 1.4.0!
+	 - Mod 'Big Worlds' (bigworlds) 3.0.0 requires version 21 or later of 'OpenJDK 64-Bit Server VM' (java), but only the wrong version is present: 17!
+	at net.fabricmc.loader.impl.FormattedException.ofLocalized(FormattedException.java:51) ~[fabric-loader-0.15.11.jar:?]
+	at net.fabricmc.loader.impl.FabricLoaderImpl.load(FabricLoaderImpl.java:198) ~[fabric-loader-0.15.11.jar:?]
+	at net.fabricmc.loader.impl.launch.knot.Knot.init(Knot.java:146) ~[fabric-loader-0.15.11.jar:?]
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23) ~[fabric-loader-0.15.11.jar:?]

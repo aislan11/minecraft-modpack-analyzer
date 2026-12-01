@@ -1,0 +1,17 @@
+[11:10:01] [main/INFO]: Loading Minecraft 1.20.1 with Fabric Loader 0.15.11
+[11:10:01] [main/INFO]: Loading 4 mods:
+	- examplemod 1.4.0
+	- fabricloader 0.15.11
+	- java 17
+	- minecraft 1.20.1
+[11:10:02] [main/WARN]: Error loading class: com/example/optionalcompat/Thing (java.lang.ClassNotFoundException: com/example/optionalcompat/Thing)
+[11:10:03] [main/INFO]: Setting user: TestPlayer
+[11:10:05] [Render thread/ERROR]: Mixin apply for mod examplemod failed examplemod.mixins.json:client.MinecraftClientMixin from mod examplemod -> net.minecraft.class_310: org.spongepowered.asm.mixin.injection.throwables.InvalidInjectionException Critical injection failure: @Inject annotation on onTick could not find any targets matching 'tick' in net.minecraft.class_310. Using refmap examplemod-refmap.json [PREINJECT Applicator Phase -> examplemod.mixins.json:client.MinecraftClientMixin -> Prepare Injections -> -> handler$zza000$onTick(Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V -> Parse]
+org.spongepowered.asm.mixin.injection.throwables.InvalidInjectionException: Critical injection failure: @Inject annotation on onTick could not find any targets matching 'tick' in net.minecraft.class_310. Using refmap examplemod-refmap.json [PREINJECT Applicator Phase -> examplemod.mixins.json:client.MinecraftClientMixin -> Prepare Injections -> -> handler$zza000$onTick(Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V -> Parse]
+	at org.spongepowered.asm.mixin.injection.struct.InjectionInfo.validateTargets(InjectionInfo.java:656) ~[sponge-mixin-0.13.3+mixin.0.8.5.jar:0.13.3+mixin.0.8.5]
+	at org.spongepowered.asm.mixin.transformer.MixinTargetContext.preApplyInjections(MixinTargetContext.java:1324) ~[sponge-mixin-0.13.3+mixin.0.8.5.jar:0.13.3+mixin.0.8.5]
+[11:10:05] [Render thread/FATAL]: Unhandled game exception
+org.spongepowered.asm.mixin.transformer.throwables.MixinTransformerError: An unexpected critical error was encountered
+	at org.spongepowered.asm.mixin.transformer.MixinProcessor.applyMixins(MixinProcessor.java:392) ~[sponge-mixin-0.13.3+mixin.0.8.5.jar:0.13.3+mixin.0.8.5]
+Caused by: org.spongepowered.asm.mixin.throwables.MixinApplyError: Mixin [examplemod.mixins.json:client.MinecraftClientMixin from mod examplemod] from phase [DEFAULT] in config [examplemod.mixins.json] FAILED during APPLY
+	at org.spongepowered.asm.mixin.transformer.MixinProcessor.handleMixinError(MixinProcessor.java:638) ~[sponge-mixin-0.13.3+mixin.0.8.5.jar:0.13.3+mixin.0.8.5]

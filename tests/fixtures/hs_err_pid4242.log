@@ -1,0 +1,35 @@
+#
+# A fatal error has been detected by the Java Runtime Environment:
+#
+#  EXCEPTION_ACCESS_VIOLATION (0xc0000005) at pc=0x00007ffb1a2b3c4d, pid=4242, tid=9876
+#
+# JRE version: OpenJDK Runtime Environment Temurin-17.0.12+7 (17.0.12+7) (build 17.0.12+7)
+# Java VM: OpenJDK 64-Bit Server VM Temurin-17.0.12+7 (17.0.12+7, mixed mode, sharing, tiered, compressed oops, compressed class ptrs, g1 gc, windows-amd64)
+# Problematic frame:
+# C  [nvoglv64.dll+0xd3c4d]
+#
+# No core dump will be written. Minidumps are not enabled by default on client versions of Windows
+#
+# If you would like to submit a bug report, please visit:
+#   https://github.com/adoptium/adoptium-support/issues
+# The crash happened outside the Java Virtual Machine in native code.
+# See problematic frame for where to report the bug.
+#
+
+---------------  S U M M A R Y ------------
+
+Command Line: -Xmx6G -Xms1G -Djava.library.path=C:\Users\alice\AppData\Roaming\.minecraft\natives net.minecraft.client.main.Main --username TestPlayer --version 1.20.1
+
+Host: AMD Ryzen 5 3600 6-Core Processor, 12 cores, 15G,  Windows 10 , 64 bit Build 19041 (10.0.19041.5072)
+
+---------------  T H R E A D  ---------------
+
+Current thread (0x000001f2c3d4e5f0):  JavaThread "Render thread" [_thread_in_native, id=9876]
+
+Native frames: (J=compiled Java code, j=interpreted, Vv=VM code, C=native code)
+C  [nvoglv64.dll+0xd3c4d]
+C  [nvoglv64.dll+0x4a1b2]
+C  0x000001f2a0b1c2d3
+
+jvm_args: -Xmx6G -Xms1G -Djava.library.path=C:\Users\alice\AppData\Roaming\.minecraft\natives
+java_command: net.minecraft.client.main.Main --username TestPlayer --version 1.20.1

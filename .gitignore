@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Editors / OS / local tooling
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Generated reports (never commit real user logs)
+mca-report/
+reports/
+*.local.log
+
+# Real logs dropped in for local testing (fixtures live in tests/fixtures)
+/samples/
+
+# Built web app (regenerate with: python webapp/build.py)
+webapp/dist/

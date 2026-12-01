@@ -1,0 +1,43 @@
+---- Minecraft Crash Report ----
+// Synthetic fixture for MCA tests.
+
+Time: 12/1/26 10:30 AM
+Description: There was a severe problem during mod loading that has caused the game to fail
+
+net.minecraftforge.fml.common.MissingModsException: Mod examplemod (Example Mod) requires [fictionlib@[1.5.2,), synthapi]
+	at net.minecraftforge.fml.common.Loader.sortModList(Loader.java:266)
+	at net.minecraftforge.fml.common.Loader.loadMods(Loader.java:572)
+	at net.minecraftforge.fml.client.FMLClientHandler.beginMinecraftLoading(FMLClientHandler.java:232)
+	at net.minecraft.client.Minecraft.init(Minecraft.java:467)
+	at net.minecraft.client.Minecraft.run(Minecraft.java:3931)
+	at net.minecraft.client.main.Main.main(SourceFile:123)
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at net.minecraft.launchwrapper.Launch.launch(Launch.java:135)
+	at net.minecraft.launchwrapper.Launch.main(Launch.java:28)
+
+
+A detailed walkthrough of the error, its code path and all known details is as follows:
+---------------------------------------------------------------------------------------
+
+-- System Details --
+Details:
+	Minecraft Version: 1.12.2
+	Operating System: Windows 10 (amd64) version 10.0
+	Java Version: 1.8.0_421, Oracle Corporation
+	Java VM Version: Java HotSpot(TM) 64-Bit Server VM (mixed mode), Oracle Corporation
+	Memory: 512000000 bytes (488 MB) / 1073741824 bytes (1024 MB) up to 4294967296 bytes (4096 MB)
+	JVM Flags: 3 total; -XX:HeapDumpPath=MojangTricksIntelDriversForPerformance_javaw.exe_minecraft.exe.heapdump -Xmx4G -Xms256M
+	IntCache: cache: 0, tcache: 0, allocated: 0, tallocated: 0
+	FML: MCP 9.42 Powered by Forge 14.23.5.2860 5 mods loaded, 5 mods active
+	States: 'U' = Unloaded 'L' = Loaded 'C' = Constructed 'H' = Pre-initialized 'I' = Initialized 'J' = Post-initialized 'A' = Available 'D' = Disabled 'E' = Errored
+
+	| State | ID          | Version      | Source                         | Signature |
+	|:----- |:----------- |:------------ |:------------------------------ |:--------- |
+	| L     | minecraft   | 1.12.2       | minecraft.jar                  | None      |
+	| L     | mcp         | 9.42         | minecraft.jar                  | None      |
+	| L     | FML         | 8.0.99.99    | forge-1.12.2-14.23.5.2860.jar  | None      |
+	| L     | forge       | 14.23.5.2860 | forge-1.12.2-14.23.5.2860.jar  | None      |
+	| L     | examplemod  | 1.0.3        | examplemod-1.12.2-1.0.3.jar    | None      |
+
+	Loaded coremods (and transformers):
+	GL info: ' Vendor: 'NVIDIA Corporation' Version: '4.6.0 NVIDIA 560.94' Renderer: 'NVIDIA GeForce GTX 1660/PCIe/SSE2'

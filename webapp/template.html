@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MCA Analisador de Modpack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm diagnostic tool, plain Portuguese, straight to the culprit.
+   IDEA: a workbench: drop the broken modpack, get a verdict card like a mechanic's diagnosis sheet.
+   PICTURE: the drop zone first; after analysis, the verdict card with the culprit's name large.
+   COLOUR and TYPE: night slate ground, glass panels, cool blue accent, severity colours only on findings; Inter.
+   LAYOUT: title + drop zone + options; then verdict, findings with filters, side panel with environment. */
+:root{color-scheme:dark;--bg1:#0b0f17;--bg2:#121a2b;--glass:rgba(255,255,255,.055);--glass2:rgba(255,255,255,.1);--line:rgba(255,255,255,.13);
+--ink:#e7ebf3;--muted:#9aa4b8;--accent:#7aa7ff;--ok:#5fd39a;--critical:#ff6b6b;--high:#ff9f5a;--medium:#f2c94c;--low:#6fb3ff;--informational:#a3acbd}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.55 Inter,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip;min-height:100vh;
+background:radial-gradient(1100px 560px at 8% -10%,#1d2a4a 0,transparent 60%),radial-gradient(900px 500px at 110% 0,#2a1838 0,transparent 55%),linear-gradient(180deg,var(--bg1),var(--bg2));background-attachment:fixed}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,32px)}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:16px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 10px 34px rgba(0,0,0,.28)}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+h2{font-size:17px;margin:0 0 10px}.muted{color:var(--muted)}.small{font-size:13px}
+.lead{color:var(--muted);margin:0 0 18px;max-width:70ch}
+code,pre{font:13px/1.5 ui-monospace,Consolas,"Liberation Mono",monospace}
+.bench{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+.drop{padding:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;min-height:230px;border:2px dashed rgba(122,167,255,.45);transition:background .15s,border-color .15s}
+.drop.over{background:rgba(122,167,255,.12);border-color:var(--accent)}.drop svg{width:70px;height:70px}.drop b{font-size:19px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--glass2);color:var(--ink);cursor:pointer}
+button:hover{background:rgba(255,255,255,.16)}button.primary{background:var(--accent);color:#0b1020;border-color:transparent}button.primary:hover{background:#9bbcff}
+button:focus-visible,.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button:disabled{opacity:.5;cursor:wait}
+.side{padding:18px;display:flex;flex-direction:column;gap:12px}
+label.opt{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:15px}label.opt input{width:20px;height:20px;margin-top:2px;accent-color:var(--accent);flex:none}
+label.opt small{display:block;color:var(--muted);font-size:13px}
+.status{margin:16px 0;padding:12px 16px;display:flex;gap:12px;align-items:center}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}.dot.busy{background:var(--accent);animation:p 1s infinite}.dot.ok{background:var(--ok)}.dot.err{background:var(--critical)}
+@keyframes p{50%{opacity:.3}}@media(prefers-reduced-motion:reduce){.dot.busy{animation:none}}
+#out{display:none}#out.on{display:block}
+.verdict{padding:22px 24px;margin-bottom:16px;border-left:6px solid var(--sev,var(--ok));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 20px;align-items:start}
+.verdict .kicker{font-size:13px;color:var(--muted);font-weight:600}.verdict .culprit{font-size:clamp(26px,4.2vw,42px);font-weight:800;line-height:1.05;word-break:break-word;color:var(--sev,var(--ok))}
+.verdict .what{font-size:18px;font-weight:600;margin-top:4px}.verdict p{margin:8px 0 0;max-width:80ch}
+.verdict .kind{grid-row:1/3;grid-column:2;align-self:start;text-align:right}.verdict ol{margin:10px 0 0;padding-left:22px}
+.also{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--glass2)}
+.pill.sev{color:var(--sev);border-color:currentColor;background:transparent}
+.critical{--sev:var(--critical)}.high{--sev:var(--high)}.medium{--sev:var(--medium)}.low{--sev:var(--low)}.informational{--sev:var(--informational)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+aside{position:sticky;top:16px;display:flex;flex-direction:column;gap:14px}
+@media(max-width:900px){.layout,.bench{grid-template-columns:minmax(0,1fr)}aside{position:static}.verdict{grid-template-columns:minmax(0,1fr)}.verdict .kind{grid-row:auto;grid-column:auto;text-align:left}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.chip{cursor:pointer;padding:6px 12px;border-radius:999px;border:1px solid var(--line);font:600 13px Inter,sans-serif;background:var(--glass);color:var(--ink);min-height:36px}
+.chip[aria-pressed=true]{background:rgba(122,167,255,.18);border-color:var(--accent)}
+details.f{margin:0 0 10px;border-left:4px solid var(--sev)}details.f>summary{list-style:none;cursor:pointer;padding:12px 16px}details.f>summary::-webkit-details-marker{display:none}
+details.f>summary:hover{background:var(--glass2);border-radius:14px}.ft{font-weight:600}.fm{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:13px;color:var(--muted);align-items:center}
+.fb{padding:0 18px 14px}.fb h4{margin:12px 0 6px;font-size:13px;color:var(--muted)}.fb ol{margin:0;padding-left:22px}
+pre{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:4px 0 10px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.where{font-size:12px;color:var(--muted)}.panel{padding:16px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}th{color:var(--muted);font-weight:600}tr:last-child>*{border-bottom:0}
+section{margin-bottom:18px}.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.privacy{color:var(--muted);font-size:13px;margin-top:18px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Por que meu Minecraft crashou?</h1>
+  <p class="lead">Solte a pasta da instância do modpack, o <code>latest.log</code>, um crash report ou um <code>hs_err_pid</code>. A análise é instantânea e aponta o culpado: mod, Java, memória, textura, driver...</p>
+  <div class="bench">
+    <div class="drop glass" id="drop">
+      <svg viewBox="0 0 80 80" aria-hidden="true"><defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#9bbcff"/><stop offset="1" stop-color="#4f73c9"/></linearGradient></defs>
+        <path d="M10 26a6 6 0 0 1 6-6h16l6 6h26a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6z" fill="url(#g)" opacity=".9"/><path d="M10 34h60v26a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6z" fill="#7aa7ff"/>
+        <path d="M40 40v16M33 49l7 7 7-7" stroke="#0b1020" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <b>Solte aqui a pasta ou os arquivos</b>
+      <div class="btns"><button class="primary" id="pickDir">Escolher pasta da instância</button><button id="pickFiles">Escolher arquivos</button><button id="demo">Ver exemplo</button></div>
+      <input type="file" id="dirInput" webkitdirectory multiple hidden><input type="file" id="fileInput" multiple hidden accept=".log,.txt,.gz,.jar">
+    </div>
+    <div class="side glass">
+      <h2 class="muted small" style="margin:0">Opções</h2>
+      <label class="opt"><input type="checkbox" id="redact" checked><span>Ocultar dados pessoais<small>Usuário do PC, nome do jogador, tokens e IPs viram &lt;user&gt;, &lt;player&gt;...</small></span></label>
+      <label class="opt"><input type="checkbox" id="scanMods" checked><span>Ler os mods (.jar)<small>Acha mods duplicados e de quem é cada mixin. Lê só os metadados.</small></span></label>
+      <label class="opt"><input type="checkbox" id="allCrash"><span>Todos os crash reports<small>Padrão: só os 3 mais recentes.</small></span></label>
+      <p class="small muted" style="margin:0">Pasta da instância: Prism/MultiMC <code>instances/&lt;nome&gt;</code>, CurseForge <code>Instances/&lt;nome&gt;</code>, launcher oficial <code>%APPDATA%\.minecraft</code>.</p>
+    </div>
+  </div>
+  <div class="status glass" role="status" aria-live="polite"><span class="dot" id="dot"></span><span id="msg">Pronto. Nada é enviado: tudo roda no seu navegador.</span></div>
+  <div id="out"></div>
+  <p class="privacy">Os arquivos são lidos só aqui, no seu navegador; nada é enviado para a internet. Os .jar são abertos apenas para ler os metadados (nada é executado). Código aberto (MIT): github.com/aislan11/minecraft-modpack-analyzer.</p>
+</div>
+<script>/*__MCA_ENGINE__*/</script>
+<script>
+{
+const EXAMPLE = /*__MCA_EXAMPLE__*/{};
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const KEEP = /(^|\/)(logs\/(latest|debug)\.log|crash-reports\/[^\/]+\.txt|hs_err_pid[^\/]*\.log)$/i;
+const JAR = /(^|\/)mods\/[^\/]+\.jar$/i;
+const SEV_PT = { critical: "crítico", high: "alto", medium: "médio", low: "baixo", informational: "info" };
+const CONF_PT = { high: "alta", medium: "média", low: "baixa" };
+const KIND_PT = { mod: "Mod", java: "Java", "memória": "Memória", driver: "Driver de vídeo", "renderização": "Renderização", textura: "Textura / resource pack", datapack: "Datapack", desconhecido: "Desconhecido" };
+const LOADER = { forge: "Forge", neoforge: "NeoForge", fabric: "Fabric", quilt: "Quilt", vanilla: "Vanilla", unknown: "não encontrado" };
+let busy = false, last = null, filter = "all";
+
+function status(t, k) { $("msg").textContent = t; $("dot").className = "dot " + (k || ""); }
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+async function text(file) {
+  if (/\.gz$/i.test(file.name)) return new Response(file.stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  return file.text();
+}
+
+function pick(entries, allCrash, scan) {
+  const logs = [], crashes = {}, jars = [];
+  for (const e of entries) {
+    if (JAR.test(e.rel)) { if (scan) jars.push(e); continue; }
+    if (!KEEP.test(e.rel)) continue;
+    const m = e.rel.match(/^(.*crash-reports)\/[^\/]+$/i);
+    if (m) (crashes[m[1]] ??= []).push(e); else logs.push(e);
+  }
+  // Prefer latest.log over debug.log in the same folder.
+  const hasLatest = new Set(logs.filter((e) => /latest\.log$/i.test(e.rel)).map((e) => e.rel.replace(/latest\.log$/i, "")));
+  const kept = logs.filter((e) => !(/debug\.log$/i.test(e.rel) && hasLatest.has(e.rel.replace(/debug\.log$/i, ""))));
+  for (const list of Object.values(crashes)) { list.sort((a, b) => b.file.lastModified - a.file.lastModified); kept.push(...(allCrash ? list : list.slice(0, 3))); }
+  return { kept, jars };
+}
+
+async function run(entries, folder) {
+  if (busy) return;
+  busy = true; for (const id of ["pickDir", "pickFiles", "demo"]) $(id).disabled = true;
+  const t0 = performance.now();
+  try {
+    const scan = $("scanMods").checked, allCrash = $("allCrash").checked;
+    let kept = entries, jars = [];
+    if (folder) ({ kept, jars } = pick(entries, allCrash, scan));
+    else { jars = scan ? entries.filter((e) => /\.jar$/i.test(e.file.name)) : []; kept = entries.filter((e) => /\.(log|txt|gz)$/i.test(e.file.name)); }
+    if (!kept.length && !jars.length) throw new Error(folder ? "Não achei latest.log, crash report nem hs_err_pid nessa pasta. Escolha a pasta da instância (a que tem logs/ e crash-reports/)." : "Escolha arquivos .log, .txt, .log.gz ou .jar.");
+    const files = [];
+    for (const e of kept) { status(`Lendo ${e.rel}...`, "busy"); await tick(); files.push({ name: e.rel, text: await text(e.file) }); }
+    const jarMods = [], bad = [];
+    for (let i = 0; i < jars.length; i++) {
+      if (i % 20 === 0) { status(`Lendo mods ${i + 1}/${jars.length}...`, "busy"); await tick(); }
+      try { jarMods.push(...(await MCA.readJar(jars[i].file, jars[i].file.name))); } catch (x) { bad.push(jars[i].file.name); }
+    }
+    status("Analisando...", "busy"); await tick();
+    const r = MCA.analyze(files, jarMods, { redact: $("redact").checked });
+    if (jars.length) r.notes.push(`${jars.length} jar(s) lidos na pasta mods${bad.length ? `; ${bad.length} não abriram: ${bad.slice(0, 5).join(", ")}` : ""}.`);
+    last = r; filter = "all";
+    render(r);
+    status(`Pronto em ${((performance.now() - t0) / 1000).toFixed(1)} s: ${r.counts.files} arquivo(s), ${r.diagnoses.length} resultado(s). Nada foi enviado.`, "ok");
+    $("out").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  } catch (e) { status(e && e.message ? e.message : String(e), "err"); console.error(e); }
+  finally { busy = false; for (const id of ["pickDir", "pickFiles", "demo"]) $(id).disabled = false; }
+}
+
+const evHtml = (list) => list.map((e) => `<div class="where">${esc(e.source)}${e.line ? `, linha ${esc(e.line)}` : ""}</div><pre>${esc(e.text)}</pre>`).join("");
+function finding(d, i) {
+  return `<details class="f glass ${d.severity}" data-sev="${d.severity}" data-st="${d.status}"${i < 3 && (d.severity === "critical" || d.severity === "high") ? " open" : ""}>
+  <summary><div class="ft">#${i + 1} ${esc(d.title)}</div><div class="fm"><span class="pill sev">${SEV_PT[d.severity]}</span><span class="pill">confiança ${CONF_PT[d.confidence]}</span><span class="pill">${d.status === "confirmed" ? "confirmado pelo log" : "hipótese"}</span><span>componente <code>${esc(d.component)}</code></span></div></summary>
+  <div class="fb"><p>${esc(d.explanation)}</p><h4>O que fazer</h4><ol>${d.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>${d.evidence.length ? `<h4>Evidência no log</h4>${evHtml(d.evidence)}` : ""}<div class="where">regra ${esc(d.rule)}</div></div></details>`;
+}
+
+function render(r) {
+  const top = r.diagnoses[0];
+  const involved = [...new Set(r.diagnoses.flatMap((d) => d.mods || []))].filter((m) => !top || m !== top.component).slice(0, 8);
+  const verdict = top ? `<div class="verdict glass ${top.severity}">
+      <div><div class="kicker">${top.status === "confirmed" ? "CAUSA ENCONTRADA (confirmada pelo log)" : "CULPADO PROVÁVEL (hipótese, confirme testando)"}</div>
+      <div class="culprit">${esc(top.component)}</div><div class="what">${esc(top.title)}</div><p>${esc(top.explanation)}</p>
+      <ol>${top.steps.slice(0, 3).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
+      ${involved.length ? `<div class="also"><span class="small muted">Também envolvidos:</span>${involved.map((m) => `<span class="pill">${esc(m)}</span>`).join("")}</div>` : ""}</div>
+      <div class="kind"><span class="pill">${esc(KIND_PT[top.kind] || top.kind)}</span><div class="small muted" style="margin-top:6px">gravidade <b class="sev" style="color:var(--sev)">${SEV_PT[top.severity]}</b><br>confiança ${CONF_PT[top.confidence]}</div></div></div>`
+    : `<div class="verdict glass" style="--sev:var(--ok)"><div><div class="kicker">NENHUM PROBLEMA CONHECIDO ENCONTRADO</div><div class="culprit">Sem culpado claro</div><p>O MCA não reconheceu nenhum padrão de erro conhecido. Isso não garante que esteja tudo bem: veja abaixo as exceções raiz e as mensagens repetidas.</p></div></div>`;
+  const counts = { all: r.diagnoses.length, critical: r.diagnoses.filter((d) => d.severity === "critical").length, high: r.diagnoses.filter((d) => d.severity === "critical" || d.severity === "high").length, confirmed: r.diagnoses.filter((d) => d.status === "confirmed").length, hypothesis: r.diagnoses.filter((d) => d.status === "hypothesis").length };
+  const chips = [["all", "Todos"], ["critical", "Críticos"], ["high", "Alto e acima"], ["confirmed", "Confirmados"], ["hypothesis", "Hipóteses"]].map(([k, l]) => `<button class="chip" data-f="${k}" aria-pressed="${k === filter}">${l} (${counts[k]})</button>`).join("");
+  const e = r.env;
+  const envRows = [["Minecraft", e.minecraft], ["Loader", (LOADER[e.loader] || e.loader) + (e.loaderVersion && e.loader !== "unknown" ? " " + e.loaderVersion : "")], ["Java", e.java ? e.java + (e.javaVendor ? ` (${e.javaVendor})` : "") : null], ["Sistema", e.os], ["Memória (-Xmx)", e.memoryMb ? e.memoryMb + " MiB" : null], ["Mods", e.modCount], ["Placa de vídeo", e.gpu]].map(([k, v]) => `<tr><th>${k}</th><td>${esc(v ?? "não encontrado")}</td></tr>`).join("");
+  $("out").innerHTML = `<div class="tools"><button id="copyMd">Copiar relatório</button><button id="again">Analisar outro</button><span class="small muted" id="copied"></span></div>${verdict}
+    <div class="layout"><main>
+      ${r.diagnoses.length ? `<section><h2>Todos os resultados</h2><div class="chips">${chips}</div><div id="list">${r.diagnoses.map(finding).join("")}</div></section>` : ""}
+      ${r.roots.length ? `<section><h2>Exceções raiz</h2><div class="glass panel"><p class="small muted" style="margin-top:0">O "Caused by" mais profundo de cada erro.</p>${evHtml(r.roots)}</div></section>` : ""}
+      ${r.errorGroups.length ? `<section><h2>Mensagens repetidas</h2><div class="glass panel"><table><tr><th>Vezes</th><th>Nível</th><th>Mensagem</th></tr>${r.errorGroups.slice(0, 15).map((g) => `<tr><td>${g.count}</td><td>${g.level}</td><td><code>${esc(g.example.slice(0, 220))}</code></td></tr>`).join("")}</table></div></section>` : ""}
+    </main><aside>
+      <div class="glass panel"><h2>Ambiente</h2><table>${envRows}</table></div>
+      <div class="glass panel"><h2>Arquivos (${r.docs.length})</h2><table>${r.docs.map((d) => `<tr><td><code>${esc(d.path)}</code></td><td class="small muted">${d.lines} linhas</td></tr>`).join("")}</table></div>
+      ${r.mods.length ? `<div class="glass panel"><details><summary><b>Mods (${r.mods.length})</b></summary><table>${r.mods.map((m) => `<tr><td>${esc(m.id)}</td><td class="small muted">${esc(m.version || "")}</td></tr>`).join("")}</table></details></div>` : ""}
+      ${r.notes.length ? `<div class="glass panel"><h2>Observações</h2><ul class="small muted" style="margin:0;padding-left:18px">${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>` : ""}
+    </aside></div>`;
+  $("out").classList.add("on");
+  $("again").onclick = () => { $("out").classList.remove("on"); status("Pronto. Nada é enviado: tudo roda no seu navegador.", ""); scrollTo({ top: 0 }); };
+  $("copyMd").onclick = async () => { $("copied").textContent = (await copy(markdown(r))) ? "Relatório copiado. Cole no Discord ou numa issue." : "Não foi possível copiar."; };
+  for (const c of document.querySelectorAll(".chip")) c.onclick = () => { filter = c.dataset.f; for (const x of document.querySelectorAll(".chip")) x.setAttribute("aria-pressed", x === c); applyFilter(); };
+}
+function applyFilter() {
+  for (const el of document.querySelectorAll("#list details.f")) {
+    const s = el.dataset.sev, st = el.dataset.st;
+    el.hidden = !(filter === "all" || (filter === "critical" && s === "critical") || (filter === "high" && (s === "critical" || s === "high")) || filter === st);
+  }
+}
+function markdown(r) {
+  const e = r.env, out = ["# Relatório do MCA (Minecraft Modpack Analyzer)", "", `Minecraft ${e.minecraft || "?"} · ${LOADER[e.loader] || e.loader} ${e.loaderVersion || ""} · Java ${e.java || "?"} · ${r.counts.fatal} fatal, ${r.counts.errors} erros, ${r.counts.warnings} avisos`, ""];
+  r.diagnoses.forEach((d, i) => {
+    out.push(`## ${i + 1}. ${d.title}`, `**${SEV_PT[d.severity]}** · confiança ${CONF_PT[d.confidence]} · ${d.status === "confirmed" ? "confirmado" : "hipótese"} · componente \`${d.component}\``, "", d.explanation, "", ...d.steps.map((s, j) => `${j + 1}. ${s}`));
+    if (d.evidence.length) out.push("", "```", ...d.evidence.slice(0, 3).map((x) => x.text), "```");
+    out.push("");
+  });
+  if (!r.diagnoses.length) out.push("Nenhum problema conhecido encontrado.");
+  return out.join("\n");
+}
+async function copy(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {
+    const a = document.createElement("textarea"); a.value = t; a.className = "sr"; document.body.appendChild(a); a.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch (x) {} a.remove(); return ok;
+  }
+}
+
+function readEntry(entry, prefix, out) {
+  return new Promise((resolve) => {
+    if (entry.isFile) entry.file((f) => { out.push({ file: f, rel: prefix + f.name }); resolve(); }, () => resolve());
+    else if (entry.isDirectory) {
+      const rd = entry.createReader(), all = [];
+      const next = () => rd.readEntries(async (b) => { if (!b.length) { for (const c of all) await readEntry(c, prefix + entry.name + "/", out); resolve(); } else { all.push(...b); next(); } }, () => resolve());
+      next();
+    } else resolve();
+  });
+}
+const drop = $("drop");
+["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((t) => drop.addEventListener(t, () => drop.classList.remove("over")));
+drop.addEventListener("drop", async (e) => {
+  e.preventDefault();
+  const items = [...(e.dataTransfer.items || [])].map((i) => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  if (items.some((i) => i.isDirectory)) {
+    status("Lendo a pasta...", "busy");
+    const out = [];
+    for (const it of items) await readEntry(it, "", out);
+    const one = items.length === 1 && items[0].isDirectory ? items[0].name + "/" : "";
+    run(out.map((o) => ({ file: o.file, rel: one && o.rel.startsWith(one) ? o.rel.slice(one.length) : o.rel })), true);
+  } else run([...e.dataTransfer.files].map((f) => ({ file: f, rel: f.name })), false);
+});
+$("pickDir").onclick = () => $("dirInput").click();
+$("pickFiles").onclick = () => $("fileInput").click();
+$("dirInput").onchange = (e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length) run(f.map((x) => ({ file: x, rel: x.webkitRelativePath.split("/").slice(1).join("/") })), true); };
+$("fileInput").onchange = (e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length) run(f.map((x) => ({ file: x, rel: x.name })), false); };
+$("demo").onclick = () => run(Object.entries(EXAMPLE).map(([rel, t]) => ({ rel, file: new File([t], rel.split("/").pop(), { lastModified: Date.now() }) })), true);
+}
+</script>
+</body>
+</html>

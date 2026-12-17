@@ -1,0 +1,12 @@
+---- Minecraft Crash Report ----
+// Synthetic fixture, no real mod or user data
+Time: 2026-01-01 10:00:00
+Description: Watching Server
+
+java.lang.Error: Watchdog detected that a single server tick took 60.00 seconds (should be max 0.05)
+	at java.base/jdk.internal.misc.Unsafe.park(Native Method)
+	at net.minecraft.server.MinecraftServer.tickServer(MinecraftServer.java:1)
+
+-- System Details --
+Details:
+	Minecraft Version: 1.20.1

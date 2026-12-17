@@ -530,3 +530,30 @@ def test_directory_analysis_finds_everything(tmp_path: Path, fixtures: Path) -> 
     assert {d.path for d in result.documents} == {"logs/latest.log", "crash-reports/crash-1.txt"}
     rules = {d.rule_id for d in result.diagnoses}
     assert {"memory.out_of_memory", "mixin.apply_failure"} <= rules
+
+
+def test_expanded_forge_dependencies_match_each_installed_version(fixtures: Path) -> None:
+    result = analyze_path(fixtures / "forge_multiple_expanded_deps.log")
+    assert {d.component for d in result.diagnoses if d.rule_id == "deps.missing"} == {"firstlib"}
+    wrong = {d.component: d.explanation for d in result.diagnoses if d.rule_id == "deps.version_mismatch"}
+    assert set(wrong) == {"secondlib", "thirdlib"}
+    assert "3.1" in wrong["secondlib"] and "4.2" in wrong["thirdlib"]
+
+
+def test_watchdog_reports_stall_without_accusing_mod(fixtures: Path) -> None:
+    result = analyze_path(fixtures / "server_watchdog_crash.txt")
+    [stall] = [d for d in result.diagnoses if d.rule_id == "performance.tick_watchdog"]
+    assert stall.status is Status.CONFIRMED
+    assert stall.component == "Server tick"
+    assert stall.related_mods == []
+    assert any("60.00" in ev.text for ev in stall.evidence)
+    assert not any(d.rule_id == "crash.unclassified" for d in result.diagnoses)
+
+
+def test_single_overload_warning_and_parked_worker_are_not_watchdog(tmp_path: Path) -> None:
+    path = tmp_path / "latest.log"
+    path.write_text(log(
+        "[10:00:00] [Server thread/WARN]: Can't keep up! Is the server overloaded? Running 2000ms or 40 ticks behind",
+        '[10:00:01] [Worker-Main-1/INFO]: TIMED_WAITING at java.base/jdk.internal.misc.Unsafe.park(Native Method)',
+    ), encoding="utf-8")
+    assert not any(d.rule_id == "performance.tick_watchdog" for d in analyze_path(path).diagnoses)

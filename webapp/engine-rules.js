@@ -145,8 +145,8 @@
   }
   function mismatch(ctx, dep, req, range, actual, m) {
     const plat = PLAT.has(dep);
-    return D({ rule: "deps.version_mismatch", kind: "mod", title: plat ? `O mod '${req}' é para outra versão de ${dep}` : `Versão errada de ${dep} (exigida por ${req})`, severity: "critical", confidence: "high", status: "confirmed", component: plat ? req : dep,
-      explanation: plat ? `O loader avisa que '${req}' exige ${dep} ${range}, mas está instalado ${actual}. O arquivo do mod foi baixado para outra versão do Minecraft ou do loader.` : `O loader avisa que '${req}' precisa de '${dep}' ${range}, mas está instalada a versão ${actual}.`,
+    return D({ rule: "deps.version_mismatch", kind: "mod", title: plat ? `O mod '${req}' exige outra versão de ${dep}` : `Versão errada de ${dep} (exigida por ${req})`, severity: "critical", confidence: "high", status: "confirmed", component: plat ? req : dep,
+      explanation: plat ? `O loader avisa que '${req}' exige ${dep} ${range}, mas está instalado ${actual}.` : `O loader avisa que '${req}' precisa de '${dep}' ${range}, mas está instalada a versão ${actual}.`,
       steps: plat ? [`Baixe a versão de '${req}' feita para ${dep} ${actual}.`, `Ou troque o ${dep} para uma versão em ${range}, se o resto do pack suportar.`] : [`Instale uma versão de '${dep}' que atenda ${range}.`, `Ou use uma versão de '${req}' compatível com '${dep}' ${actual}.`],
       evidence: [ctx.evm(m)], mods: plat ? [req] : [req, dep] });
   }
@@ -162,8 +162,9 @@
     const out = [];
     for (const m of ctx.search(FORGE_DEP, false)) if (m.m[4].toUpperCase() !== "[MISSING]") out.push(mismatch(ctx, m.m[1], m.m[2], m.m[3], m.m[4], m));
     for (const m of ctx.search(FORGE_REQ, false)) {
-      const c = /Currently, ([\w\-]+) is (?!not installed)(\S+)/.exec(`${m.e.msg}\n${m.e.extra.join("\n")}`);
-      if (c && c[1] === m.m[2]) out.push(mismatch(ctx, m.m[2], m.m[1], m.m[3], c[2], m));
+      const current = `${m.e.msg}\n${m.e.extra.join("\n")}`.matchAll(/Currently, ([\w\-]+) is (?!not installed)(\S+)/g);
+      const c = [...current].find((v) => v[1] === m.m[2]);
+      if (c) out.push(mismatch(ctx, m.m[2], m.m[1], m.m[3], c[2], m));
     }
     for (const m of ctx.search(FAB_WRONG, false)) { const d = fdep(m.m); if (d !== "java") out.push(mismatch(ctx, d, m.m[2], m.m[4], m.m[8].trim(), m)); }
     for (const m of ctx.search(FAB_INC, false)) {
@@ -365,6 +366,12 @@
     return cr.length ? cr : top.filter((f) => f.e.level === "FATAL" && f.d.kind !== "jvm_crash");
   }
   const rootCause = (chain) => { let c = chain[0]; for (const x of chain.slice(1)) { if (!x.cause) break; c = x; } return c; };
+
+  rule("performance.tick_watchdog", 50, (ctx) => {
+    const hits = ctx.search(/\b(?:Watchdog detected that a single server tick took \d+(?:\.\d+)? seconds|A single server tick took \d+(?:\.\d+)? seconds \(should be max [\d.]+\))/i, true, 5);
+    if (!hits.length) return [];
+    return [D({ rule: "performance.tick_watchdog", kind: "desempenho", title: "O watchdog detectou um tick travado", severity: "critical", confidence: "high", status: "confirmed", component: "Tick do servidor", explanation: "O watchdog avisou que um tick do servidor demorou mais que o limite. Isso comprova a travada, mas não identifica sua causa nem aponta um mod como culpado.", steps: ["Guarde o crash report completo e as linhas anteriores do latest.log.", "Se o lag se repetir, registre o desempenho do servidor durante a travada e compare várias amostras.", "Teste alterações em uma cópia de segurança do mundo."], evidence: hits.map(ctx.evm) })];
+  });
 
   rule("crash.stack_trace_suspects", 90, (ctx) => {
     const out = [];

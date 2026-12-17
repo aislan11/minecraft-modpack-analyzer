@@ -29,6 +29,7 @@ probing for optional integrations; those are deliberately ignored.
 | `data.datapack` | "Failed to load datapacks", "Errors in currently selected data packs", unknown worldgen registry keys; bulk recipe/tag/data parse errors grouped by namespace | confirmed | critical / low |
 | `registry.conflict` | "The name x:y has been registered twice"; "Adding duplicate key ... to registry"; "Registry is already frozen"; "Registry Object not present"; "Unidentified mapping from registry" | confirmed / hypothesis | critical / high / medium |
 | `resources.missing_assets` | Texture atlas failures (`StitcherException`, "Unable to fit", crash description "Stitching ...": textures too large for the GPU); missing textures, models, blockstates and texture metadata grouped by namespace ("Unable to load model ... referenced from" counts the referencing namespace) | confirmed | critical / low |
+| `performance.tick_watchdog` | Explicit watchdog timeout for a server tick. Does not infer a mod culprit; ordinary 'Can't keep up!' warnings and parked worker threads do not trigger it | confirmed (stall only) | critical |
 | `crash.stack_trace_suspects` | Mods referenced by module names (`TRANSFORMER/modid@version/`), jar names (`~[mod.jar]`) or mixin configs (`pl:mixin:APP:x.json`) in crash stack traces; the loader's own "Suspected Mods" line | hypothesis | medium |
 | `crash.unclassified` | A crash with no specific finding of high severity: shows description and deepest `Caused by` | hypothesis | high |
 

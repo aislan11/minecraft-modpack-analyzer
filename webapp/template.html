@@ -159,10 +159,12 @@ function finding(d, i) {
 
 function render(r) {
   const top = r.diagnoses[0];
+  const criticalConfirmed = r.diagnoses.filter((d) => d.severity === "critical" && d.status === "confirmed").length;
   const involved = [...new Set(r.diagnoses.flatMap((d) => d.mods || []))].filter((m) => !top || m !== top.component).slice(0, 8);
   const verdict = top ? `<div class="verdict glass ${top.severity}">
-      <div><div class="kicker">${top.status === "confirmed" ? "CAUSA ENCONTRADA (confirmada pelo log)" : "CULPADO PROVÁVEL (hipótese, confirme testando)"}</div>
+      <div><div class="kicker">${criticalConfirmed > 1 ? `${criticalConfirmed} PROBLEMAS CRÍTICOS CONFIRMADOS` : top.status === "confirmed" ? "PRINCIPAL ACHADO (confirmado pelo log)" : "HIPÓTESE PRINCIPAL (confirme testando)"}</div>
       <div class="culprit">${esc(top.component)}</div><div class="what">${esc(top.title)}</div><p>${esc(top.explanation)}</p>
+      ${criticalConfirmed > 1 ? `<p>O resultado abaixo é o primeiro da lista. Veja todos os resultados críticos antes de testar de novo.</p>` : ""}
       <ol>${top.steps.slice(0, 3).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
       ${involved.length ? `<div class="also"><span class="small muted">Também envolvidos:</span>${involved.map((m) => `<span class="pill">${esc(m)}</span>`).join("")}</div>` : ""}</div>
       <div class="kind"><span class="pill">${esc(KIND_PT[top.kind] || top.kind)}</span><div class="small muted" style="margin-top:6px">gravidade <b class="sev" style="color:var(--sev)">${SEV_PT[top.severity]}</b><br>confiança ${CONF_PT[top.confidence]}</div></div></div>`

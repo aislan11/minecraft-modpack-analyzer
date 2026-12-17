@@ -1,0 +1,8 @@
+[10:00:00] [main/ERROR]: Mod loading problems:
+	Mod firstmod requires firstlib 2.0 or above
+	Currently, firstlib is not installed
+	Mod secondmod requires secondlib 4.0 or above
+	Currently, secondlib is 3.1
+	Mod thirdmod requires thirdlib 5.0 or above
+	Currently, thirdlib is 4.2
+	Mod fourthmod requires fourthlib 1.4 or above

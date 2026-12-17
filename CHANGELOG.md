@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Detect explicit server tick watchdog timeouts without assigning the cause to a mod.
+
+### Fixed
+
+- Check every dependency version in an expanded Forge / NeoForge error block.
+- Make it clear in the browser summary when the log confirms multiple critical issues.
+
 ## [0.1.1] - 2026-12-01
 
 ### Fixed

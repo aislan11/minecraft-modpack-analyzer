@@ -27,6 +27,9 @@ def err(msg: str, *extra: str, lvl: str = "ERROR") -> str:
 
 
 INLINE = {
+    "ordinary_overload": "[10:00:00] [Server thread/WARN]: Can't keep up! Is the server overloaded? Running 2000ms or 40 ticks behind\n"
+    "[10:00:01] [Worker-Main-1/INFO]: TIMED_WAITING at java.base/jdk.internal.misc.Unsafe.park(Native Method)\n",
+    "watchdog_vanilla": err("A single server tick took 60.00 seconds (should be max 0.05)", lvl="FATAL"),
     "metaspace": err("x", "java.lang.OutOfMemoryError: Metaspace"),
     "direct": err("x", "java.lang.OutOfMemoryError: Direct buffer memory"),
     "ucve": err("x", "java.lang.UnsupportedClassVersionError: com/example/fictionmod/Main has been compiled by a more recent version of the Java Runtime (class file version 65.0), this version of the Java Runtime only recognizes class file versions up to 61.0", lvl="FATAL"),
@@ -58,6 +61,8 @@ INLINE = {
 
 FIXTURE_CASES = [
     "forge_1201_missing_dep.log",
+    "forge_multiple_expanded_deps.log",
+    "server_watchdog_crash.txt",
     "fabric_1201_unmet_deps.log",
     "forge_1122_missing_mods_crash.txt",
     "forge_1201_oom_crash.txt",

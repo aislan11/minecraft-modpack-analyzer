@@ -16,7 +16,7 @@ const TEXT = {
   "Java heap memory": "Memória do Java (heap)", "Java Metaspace": "Metaspace do Java", "Java direct memory": "Memória direta do Java",
   "System memory": "Memória do sistema", "NVIDIA graphics driver": "Driver de vídeo NVIDIA", "Graphics driver": "Driver de vídeo",
   "GPU video memory": "Memória da placa de vídeo", "Shaders / rendering mod": "Shaders / mod de renderização", "mod loading": "carregamento de mods",
-  "Unknown": "Desconhecido", "Datapacks": "Datapacks", "mods folder": "pasta mods", "World save": "Mundo salvo", "Registries": "Registros",
+  "Server tick": "Tick do servidor", "Unknown": "Desconhecido", "Datapacks": "Datapacks", "mods folder": "pasta mods", "World save": "Mundo salvo", "Registries": "Registros",
   "Resource pack / textures": "Resource pack / texturas", "Rendering": "Renderização",
 };
 const key = (r) => [r[0], (TEXT[r[1]] || r[1]).replace(/^code in /, "código em ").toLowerCase(), r[2], r[3]].join(" | ");

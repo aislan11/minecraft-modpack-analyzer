@@ -5,6 +5,8 @@ These rules run after the specific rules (higher :attr:`Rule.order`).
 
 from __future__ import annotations
 
+import re
+
 from modpack_analyzer.engine.diagnostic_engine import (
     AnalysisContext,
     FoundException,
@@ -24,6 +26,47 @@ def _crash_exceptions(ctx: AnalysisContext) -> list[FoundException]:
     if crash:
         return crash
     return [f for f in top if f.entry.level == "FATAL" and f.document.kind is not DocumentKind.JVM_CRASH]
+
+
+_WATCHDOG = re.compile(
+    r"\b(?:Watchdog detected that a single server tick took \d+(?:\.\d+)? seconds"
+    r"|A single server tick took \d+(?:\.\d+)? seconds \(should be max [\d.]+\))",
+    re.IGNORECASE,
+)
+
+
+@register
+class ServerTickWatchdogRule(Rule):
+    """A Minecraft server tick exceeded the watchdog's time limit."""
+
+    rule_id = "performance.tick_watchdog"
+    title = "The server watchdog detected a stalled tick"
+    summary = "Detects an explicit server watchdog timeout without blaming a mod from the thread dump."
+
+    def evaluate(self, ctx: AnalysisContext) -> list[Diagnosis]:
+        matches = ctx.search(_WATCHDOG, limit=5)
+        if not matches:
+            return []
+        return [
+            Diagnosis(
+                rule_id=self.rule_id,
+                title=self.title,
+                severity=Severity.CRITICAL,
+                confidence=Confidence.HIGH,
+                status=Status.CONFIRMED,
+                component="Server tick",
+                explanation=(
+                    "The server watchdog reports that a tick took too long. This confirms the stall, "
+                    "not its root cause or that any mod in the thread dump caused it."
+                ),
+                steps=[
+                    "Keep the full crash report and the preceding lines in latest.log.",
+                    "If the lag is repeatable, profile the server during the slowdown and compare multiple samples.",
+                    "Test changes on a backup copy of the world.",
+                ],
+                evidence=[ctx.evidence_for(m) for m in matches],
+            )
+        ]
 
 
 @register

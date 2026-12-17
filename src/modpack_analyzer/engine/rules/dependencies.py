@@ -123,12 +123,8 @@ class DependencyVersionRule(Rule):
         self, ctx: AnalysisContext, dep: str, requester: str, version_range: str, actual: str, match: Match
     ) -> Diagnosis:
         if dep in PLATFORM_IDS:
-            title = f"'{requester}' was made for a different {dep} version"
-            explanation = (
-                f"The mod loader reports that '{requester}' requires {dep} {version_range}, but {actual} "
-                "is installed. This usually means the mod file was downloaded for another Minecraft "
-                "or loader version."
-            )
+            title = f"'{requester}' requires a different {dep} version"
+            explanation = f"The mod loader reports that '{requester}' requires {dep} {version_range}, but {actual} is installed."
             steps = [
                 f"Download the version of '{requester}' made for your installed {dep} version ({actual}).",
                 f"Or change your {dep} version to one in the range {version_range}, if the rest of "
@@ -166,8 +162,12 @@ class DependencyVersionRule(Rule):
                 diagnoses.append(self._mismatch(ctx, m.group("dep"), m.group("req"), m.group("range"), m.group("actual"), match))
         for match in ctx.search(_FORGE_REQUIRES, problems_only=False):
             m = match.match
-            current = _CURRENTLY_VERSION.search(match.entry.full_text())
-            if current and current.group("dep") == m.group("dep"):
+            # A single log entry can contain a block of several dependency errors.
+            current = next(
+                (c for c in _CURRENTLY_VERSION.finditer(match.entry.full_text()) if c.group("dep") == m.group("dep")),
+                None,
+            )
+            if current:
                 diagnoses.append(
                     self._mismatch(ctx, m.group("dep"), m.group("req"), m.group("range"), current.group("actual"), match)
                 )

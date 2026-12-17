@@ -37,17 +37,20 @@ label.opt small{display:block;color:var(--muted);font-size:13px}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}.dot.busy{background:var(--accent);animation:p 1s infinite}.dot.ok{background:var(--ok)}.dot.err{background:var(--critical)}
 @keyframes p{50%{opacity:.3}}@media(prefers-reduced-motion:reduce){.dot.busy{animation:none}}
 #out{display:none}#out.on{display:block}
-.verdict{padding:22px 24px;margin-bottom:16px;border-left:6px solid var(--sev,var(--ok));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 20px;align-items:start}
-.verdict .kicker{font-size:13px;color:var(--muted);font-weight:600}.verdict .culprit{font-size:clamp(26px,4.2vw,42px);font-weight:800;line-height:1.05;word-break:break-word;color:var(--sev,var(--ok))}
-.verdict .what{font-size:18px;font-weight:600;margin-top:4px}.verdict p{margin:8px 0 0;max-width:80ch}
-.verdict .kind{grid-row:1/3;grid-column:2;align-self:start;text-align:right}.verdict ol{margin:10px 0 0;padding-left:22px}
-.also{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.result-tabs{display:flex;gap:8px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.result-tab{min-height:44px;padding:8px 14px;border:0;border-bottom:3px solid transparent;border-radius:8px 8px 0 0;background:transparent;color:var(--muted);cursor:pointer;font-family:inherit;font-size:15px;font-weight:600}
+.result-tab[aria-selected=true]{border-bottom-color:var(--accent);background:var(--glass2);color:var(--ink)}
+.result-tab:focus-visible,[role=tabpanel]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.result-panel[hidden]{display:none}
+.verdict{padding:22px 24px;margin-bottom:16px;border-left:6px solid var(--sev,var(--ok))}
+.verdict .kicker{font-size:13px;color:var(--muted);font-weight:600;margin:0 0 4px}
+.verdict .culprit{font-size:clamp(26px,5.2vw,42px);font-weight:800;line-height:1.1;overflow-wrap:anywhere;color:var(--sev,var(--ok));margin:0}
 .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--glass2)}
 .pill.sev{color:var(--sev);border-color:currentColor;background:transparent}
 .critical{--sev:var(--critical)}.high{--sev:var(--high)}.medium{--sev:var(--medium)}.low{--sev:var(--low)}.informational{--sev:var(--informational)}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
 aside{position:sticky;top:16px;display:flex;flex-direction:column;gap:14px}
-@media(max-width:900px){.layout,.bench{grid-template-columns:minmax(0,1fr)}aside{position:static}.verdict{grid-template-columns:minmax(0,1fr)}.verdict .kind{grid-row:auto;grid-column:auto;text-align:left}}
+@media(max-width:900px){.layout,.bench{grid-template-columns:minmax(0,1fr)}aside{position:static}}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.chip{cursor:pointer;padding:6px 12px;border-radius:999px;border:1px solid var(--line);font:600 13px Inter,sans-serif;background:var(--glass);color:var(--ink);min-height:36px}
 .chip[aria-pressed=true]{background:rgba(122,167,255,.18);border-color:var(--accent)}
 details.f{margin:0 0 10px;border-left:4px solid var(--sev)}details.f>summary{list-style:none;cursor:pointer;padding:12px 16px}details.f>summary::-webkit-details-marker{display:none}
@@ -153,27 +156,37 @@ async function run(entries, folder) {
 const evHtml = (list) => list.map((e) => `<div class="where">${esc(e.source)}${e.line ? `, linha ${esc(e.line)}` : ""}</div><pre>${esc(e.text)}</pre>`).join("");
 function finding(d, i) {
   return `<details class="f glass ${d.severity}" data-sev="${d.severity}" data-st="${d.status}"${i < 3 && (d.severity === "critical" || d.severity === "high") ? " open" : ""}>
-  <summary><div class="ft">#${i + 1} ${esc(d.title)}</div><div class="fm"><span class="pill sev">${SEV_PT[d.severity]}</span><span class="pill">confiança ${CONF_PT[d.confidence]}</span><span class="pill">${d.status === "confirmed" ? "confirmado pelo log" : "hipótese"}</span><span>componente <code>${esc(d.component)}</code></span></div></summary>
+  <summary><div class="ft">#${i + 1} ${esc(d.title)}</div><div class="fm"><span class="pill sev">${SEV_PT[d.severity]}</span><span class="pill">confiança ${CONF_PT[d.confidence]}</span><span class="pill">${d.status === "confirmed" ? "confirmado pelo log" : "hipótese"}</span><span class="pill">${esc(KIND_PT[d.kind] || d.kind)}</span><span>componente <code>${esc(d.component)}</code></span></div></summary>
   <div class="fb"><p>${esc(d.explanation)}</p><h4>O que fazer</h4><ol>${d.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>${d.evidence.length ? `<h4>Evidência no log</h4>${evHtml(d.evidence)}` : ""}<div class="where">regra ${esc(d.rule)}</div></div></details>`;
 }
 
 function render(r) {
   const top = r.diagnoses[0];
   const criticalConfirmed = r.diagnoses.filter((d) => d.severity === "critical" && d.status === "confirmed").length;
-  const involved = [...new Set(r.diagnoses.flatMap((d) => d.mods || []))].filter((m) => !top || m !== top.component).slice(0, 8);
-  const verdict = top ? `<div class="verdict glass ${top.severity}">
-      <div><div class="kicker">${criticalConfirmed > 1 ? `${criticalConfirmed} PROBLEMAS CRÍTICOS CONFIRMADOS` : top.status === "confirmed" ? "PRINCIPAL ACHADO (confirmado pelo log)" : "HIPÓTESE PRINCIPAL (confirme testando)"}</div>
-      <div class="culprit">${esc(top.component)}</div><div class="what">${esc(top.title)}</div><p>${esc(top.explanation)}</p>
-      ${criticalConfirmed > 1 ? `<p>O resultado abaixo é o primeiro da lista. Veja todos os resultados críticos antes de testar de novo.</p>` : ""}
-      <ol>${top.steps.slice(0, 3).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
-      ${involved.length ? `<div class="also"><span class="small muted">Também envolvidos:</span>${involved.map((m) => `<span class="pill">${esc(m)}</span>`).join("")}</div>` : ""}</div>
-      <div class="kind"><span class="pill">${esc(KIND_PT[top.kind] || top.kind)}</span><div class="small muted" style="margin-top:6px">gravidade <b class="sev" style="color:var(--sev)">${SEV_PT[top.severity]}</b><br>confiança ${CONF_PT[top.confidence]}</div></div></div>`
-    : `<div class="verdict glass" style="--sev:var(--ok)"><div><div class="kicker">NENHUM PROBLEMA CONHECIDO ENCONTRADO</div><div class="culprit">Sem culpado claro</div><p>O MCA não reconheceu nenhum padrão de erro conhecido. Isso não garante que esteja tudo bem: veja abaixo as exceções raiz e as mensagens repetidas.</p></div></div>`;
+  let label = "Nenhum problema conhecido encontrado", component = "Sem causa identificada";
+  if (top) {
+    const unknown = top.rule === "crash.unclassified";
+    component = unknown ? "Sem causa identificada" : top.component;
+    label = unknown ? "Crash detectado" : criticalConfirmed > 1 ? `${criticalConfirmed} problemas críticos confirmados` :
+      top.status === "confirmed" ? "Principal achado (confirmado pelo log)" : "Hipótese principal (não confirmada)";
+  }
+  const verdict = `<div class="verdict glass ${top ? top.severity : ""}">
+    <p class="kicker">${esc(label)}</p><h2 class="culprit">${esc(component)}</h2>
+  </div>`;
   const counts = { all: r.diagnoses.length, critical: r.diagnoses.filter((d) => d.severity === "critical").length, high: r.diagnoses.filter((d) => d.severity === "critical" || d.severity === "high").length, confirmed: r.diagnoses.filter((d) => d.status === "confirmed").length, hypothesis: r.diagnoses.filter((d) => d.status === "hypothesis").length };
   const chips = [["all", "Todos"], ["critical", "Críticos"], ["high", "Alto e acima"], ["confirmed", "Confirmados"], ["hypothesis", "Hipóteses"]].map(([k, l]) => `<button class="chip" data-f="${k}" aria-pressed="${k === filter}">${l} (${counts[k]})</button>`).join("");
   const e = r.env;
   const envRows = [["Minecraft", e.minecraft], ["Loader", (LOADER[e.loader] || e.loader) + (e.loaderVersion && e.loader !== "unknown" ? " " + e.loaderVersion : "")], ["Java", e.java ? e.java + (e.javaVendor ? ` (${e.javaVendor})` : "") : null], ["Sistema", e.os], ["Memória (-Xmx)", e.memoryMb ? e.memoryMb + " MiB" : null], ["Mods", e.modCount], ["Placa de vídeo", e.gpu]].map(([k, v]) => `<tr><th>${k}</th><td>${esc(v ?? "não encontrado")}</td></tr>`).join("");
-  $("out").innerHTML = `<div class="tools"><button id="copyMd">Copiar relatório</button><button id="again">Analisar outro</button><span class="small muted" id="copied"></span></div>${verdict}
+  $("out").innerHTML = `<div class="result-tabs" role="tablist" aria-label="Resultado da análise">
+      <button type="button" class="result-tab" id="tab-summary" role="tab" aria-controls="panel-summary" aria-selected="true">Resumo</button>
+      <button type="button" class="result-tab" id="tab-details" role="tab" aria-controls="panel-details" aria-selected="false" tabindex="-1">Detalhes</button>
+    </div>
+    <div id="panel-summary" class="result-panel" role="tabpanel" aria-labelledby="tab-summary" tabindex="0">${verdict}
+      <div class="tools"><button id="again">Analisar outro</button></div>
+    </div>
+    <div id="panel-details" class="result-panel" role="tabpanel" aria-labelledby="tab-details" tabindex="0" hidden>
+    <div class="tools"><button id="copyMd">Copiar relatório</button><span class="small muted" id="copied" role="status"></span></div>
+    ${r.diagnoses.length ? "" : '<p class="muted">O MCA não reconheceu um padrão conhecido. Isso não descarta outros problemas. Confira os arquivos lidos e as mensagens do log abaixo.</p>'}
     <div class="layout"><main>
       ${r.diagnoses.length ? `<section><h2>Todos os resultados</h2><div class="chips">${chips}</div><div id="list">${r.diagnoses.map(finding).join("")}</div></section>` : ""}
       ${r.roots.length ? `<section><h2>Exceções raiz</h2><div class="glass panel"><p class="small muted" style="margin-top:0">O "Caused by" mais profundo de cada erro.</p>${evHtml(r.roots)}</div></section>` : ""}
@@ -183,12 +196,36 @@ function render(r) {
       <div class="glass panel"><h2>Arquivos (${r.docs.length})</h2><table>${r.docs.map((d) => `<tr><td><code>${esc(d.path)}</code></td><td class="small muted">${d.lines} linhas</td></tr>`).join("")}</table></div>
       ${r.mods.length ? `<div class="glass panel"><details><summary><b>Mods (${r.mods.length})</b></summary><table>${r.mods.map((m) => `<tr><td>${esc(m.id)}</td><td class="small muted">${esc(m.version || "")}</td></tr>`).join("")}</table></details></div>` : ""}
       ${r.notes.length ? `<div class="glass panel"><h2>Observações</h2><ul class="small muted" style="margin:0;padding-left:18px">${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>` : ""}
-    </aside></div>`;
+    </aside></div></div>`;
+  bindResultTabs();
   $("out").classList.add("on");
   $("again").onclick = () => { $("out").classList.remove("on"); status("Pronto. Nada é enviado: tudo roda no seu navegador.", ""); scrollTo({ top: 0 }); };
   $("copyMd").onclick = async () => { $("copied").textContent = (await copy(markdown(r))) ? "Relatório copiado. Cole no Discord ou numa issue." : "Não foi possível copiar."; };
   for (const c of document.querySelectorAll(".chip")) c.onclick = () => { filter = c.dataset.f; for (const x of document.querySelectorAll(".chip")) x.setAttribute("aria-pressed", x === c); applyFilter(); };
 }
+function bindResultTabs() {
+  const tabs = [$("tab-summary"), $("tab-details")];
+  function select(tab) {
+    for (const candidate of tabs) {
+      const active = candidate === tab;
+      candidate.setAttribute("aria-selected", String(active));
+      candidate.tabIndex = active ? 0 : -1;
+      $(candidate.getAttribute("aria-controls")).hidden = !active;
+    }
+  }
+  for (const [i, tab] of tabs.entries()) {
+    tab.onclick = () => select(tab);
+    tab.onkeydown = (event) => {
+      const next = { ArrowLeft: tabs[(i + tabs.length - 1) % tabs.length],
+        ArrowRight: tabs[(i + 1) % tabs.length], Home: tabs[0], End: tabs[tabs.length - 1] }[event.key];
+      if (!next) return;
+      event.preventDefault();
+      select(next);
+      next.focus();
+    };
+  }
+}
+
 function applyFilter() {
   for (const el of document.querySelectorAll("#list details.f")) {
     const s = el.dataset.sev, st = el.dataset.st;
